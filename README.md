@@ -1,0 +1,8 @@
+# Replication Instructions
+Data extraction and analysis code for "Motherhood as a Life Stage: A Cross-National Analysis of Mothering Time" (Kim, Frye, and Lopus 2026). This paper is currently under review at *Populations*.
+1. To create the replicate the summary table and figures from the manuscript, the code must be run in order of extraction files > measures files -> analysis file.
+2. Within the files, file paths must be set within your working directory to 1) the raw data files and 2) the UN WPP Excel files. You can control+F "read raw data file" and "file_path" within the script to locate these lines.
+3. At the very end of each file, you will need to specify the file name and location of the outputted rds file.
+
+## Where to access raw data
+This study utilizes survey data from multiple data sources. Every survey is free to download after registering with each survey center. Data from the Demographic and Healthy Surveys (DHS) can be accessed at [link](https://dhsprogram.com/). Data from the Panel Study of Income Dynamics (both the main file and Childbirth and Adoption History file) can be accessed at [link](https://simba.isr.umich.edu/Zips/ZipMain.aspx). Data from the Korean Longitudinal Survey of Women and Families (KLoWF) can be accessed at [link](https://gsis.kwdi.re.kr/klowf/portal/eng/introSummaryPage.do). Data from the China Family Panel Studies (CFPS) can be downloaded at [link](https://www.isss.pku.edu.cn/cfps/en/index.htm). Data from the Japan Household Panel Survey (JHPS) can be accessed at [link](https://www.pdrc.keio.ac.jp/en/paneldata/datasets/jhpskhps). Data from the Generations and Gender Survey (GGS) can be accessed at [link](https://www.ggp-i.org/).
