@@ -1,5 +1,5 @@
 # Replication Instructions
-Data extraction and analysis code for "Motherhood as a Life Stage: A Cross-National Analysis of Mothering Time" (Kim, Frye, and Lopus 2026). This paper is currently under review at *Populations*.
+Data extraction and analysis code for *"Motherhood as a Life Stage: A Cross-National Analysis of Mothering Time"* (Kim, Frye, and Lopus 2026). This paper is currently under review at *Populations*.
 1. To create the replicate the summary table and figures from the manuscript, the code must be run in order of extraction files > measures files -> analysis file.
 2. Within the files, file paths must be set within your working directory to 1) the raw data files and 2) the UN WPP Excel files. You can control+F "read raw data file" and "file_path" within the script to locate these lines.
 3. At the very end of each file, you will need to specify the file name and location of the outputted rds file.
