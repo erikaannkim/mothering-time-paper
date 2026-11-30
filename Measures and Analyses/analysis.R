@@ -179,6 +179,8 @@ combined_data$Region_Country <- with(combined_data, interaction(Region, Country,
 combined_data$Region_Country <- factor(combined_data$Region_Country,
                                        levels = unique(combined_data$Region_Country[order(combined_data$Region, combined_data$Country)]))
 
+############################################################# main text #############################################################
+
 ######################## Table 1 + S2. Sample Summary ########################
 
 # apply weights
@@ -277,9 +279,9 @@ fig1 <- ggplot() +
   ) +
   coord_flip(clip = "off") +
   labs(
-    title = "Global Distribution of Mothering Duration",
-    subtitle = "Dot = Weighted Mean, Bar = 25th to 75th Percentile",
-    x = "Completed Cohort TFR",
+    #title = "Global Distribution of Mothering Duration",
+    #subtitle = "Dot = Weighted Mean, Bar = 25th to 75th Percentile",
+    x = "Completed Cohort Fertility Rate",
     y = "Mothering Duration (Years)",
     color = "Region"
   ) +
@@ -303,94 +305,7 @@ fig1 <- ggplot() +
   scale_x_continuous(breaks = 1:8, limits = c(1, 8)) +
   scale_y_continuous(limits = c(0, 30), breaks = seq(0, 30, by = 10))
 
-######################## Figure S1. distribution of mean mothering saturation with IQR  ########################
-
-df_summary <- svy_data %>%
-  filter(!is.na(intensity_life2)) %>%
-  group_by(Region, Country) %>%
-  summarise(
-    mean_intensity_life2 = survey_mean(intensity_life2, na.rm = TRUE),
-    quant_intensity_life2 = survey_quantile(intensity_life2, quantiles = c(0.25, 0.75), na.rm = TRUE),
-    mean_tfr = survey_mean(TFR_estimate, na.rm = TRUE)
-  )
-
-data_raw <- data %>%
-  filter(!is.na(intensity_life2)) %>%
-  left_join(df_summary %>% select(Country, mean_tfr), by = "Country")
-
-bg_color <- "white"
-font_family <- "sans"
-
-fig1s <- ggplot() +
-  geom_errorbar(
-    data = df_summary,
-    aes(x = mean_tfr, ymin = quant_intensity_life2_q25, ymax = quant_intensity_life2_q75, group = Country, color = Region),
-    linewidth = 0.75,
-    width = 0.05,
-    alpha = 0.8
-  ) +
-  geom_point(
-    data = df_summary,
-    aes(x = mean_tfr, y = mean_intensity_life2, color = Region),
-    size = 2
-  ) +
-  coord_flip(clip = "off") +
-  labs(
-    title = "Global Distribution of Mothering Saturation",
-    subtitle = "Dot = Weighted Mean, Bar = 25th to 75th Percentile",
-    x = "Completed Cohort TFR",
-    y = "Mothering Saturation (% of Life)",
-    color = "Region"
-  ) +
-  scale_color_manual(
-    values = c("#009E73", "#0072B2", "#E69F00", "#D55E00", "#56B4E9", "#CC79A7")
-  ) +
-  theme_minimal(base_size = 14, base_family = "atkinson") +
-  theme(
-    plot.background = element_rect(color = NA, fill = bg_color),
-    panel.grid = element_blank(),
-    panel.grid.major.x = element_line(linewidth = 0.1, color = "grey75"),
-    plot.title = element_text(face = "bold"),
-    plot.title.position = "plot",
-    plot.subtitle = element_textbox_simple(margin = margin(t = 4, b = 16), size = 10),
-    axis.text.y = element_text(hjust = 0, margin = margin(r = -10), face = "bold"),
-    plot.margin = margin(10, 10, 10, 10),
-    legend.position = "inside",
-    legend.position.inside = c(0.85, 0.1),
-    legend.background = element_rect(fill = bg_color, color = NA)
-  ) +
-  scale_x_continuous(breaks = 1:8, limits = c(1, 8)) +
-  scale_y_continuous(limits = c(0, 0.4), breaks = seq(0, 1, by = 0.1), labels = percent)
-
-######################## Table S3. table of percent distances and differences  ########################
-
-data_prop_dist <- data %>%
-  filter(parity >=2 & parity <= 8) %>%
-  group_by(parity) %>%
-  mutate(prop_distance_dur = (int2 - median(int2, na.rm = TRUE)) / median(int2, na.rm = TRUE)) %>%
-  mutate(prop_distance_sat = (intensity_life2 - median(intensity_life2, na.rm = TRUE)) / median(intensity_life2, na.rm = TRUE)) %>%
-  mutate(prop_dist_ratio = prop_distance_dur - prop_distance_sat) %>%
-  ungroup()
-
-prop_dist_summary <- data_prop_dist %>%
-  filter(parity >= 2 & parity <= 8) %>%
-  group_by(parity) %>%
-  summarise(
-    parity_median_dur = median(int2, na.rm = TRUE),
-    parity_median_sat = median(intensity_life2, na.rm = TRUE),
-    prop_at_0 = mean(abs(prop_dist_ratio) <= 0.01, na.rm = TRUE),
-    prop_within_0_1 = mean(abs(prop_dist_ratio) <= 0.1, na.rm = TRUE),
-    prop_within_0_5 = mean(abs(prop_dist_ratio) <= 0.5, na.rm = TRUE),
-    min_dist_dur = min(prop_distance_dur, na.rm = TRUE),
-    max_dist_dur = max(prop_distance_dur, na.rm = TRUE),
-    min_dist_sat = min(prop_distance_sat, na.rm = TRUE),
-    max_dist_sat = max(prop_distance_sat, na.rm = TRUE)
-  )
-
-# unmute below to export table to excel
-#write.xlsx(prop_dist_summary, file = "R Output and Crosstabs/prop_dist_summary.xlsx", na.string = "")
-
-######################## Figure 2. heatmaps of duration/saturation deviations from median  ########################
+######################## Figure 2. heatmaps of duration/saturation observations by parity  ########################
 
 data2 <- data %>% filter(parity >= 2 & parity <= 8)
 
@@ -471,7 +386,7 @@ parity_saturation_heat <- ggplot(heatmap_full_grid_sat, aes(x = parity, y = satu
 
 # plot duration and saturation heat maps side by side
 
-heatmap_combined <- parity_span_heat + parity_saturation_heat
+fig2 <- parity_span_heat + parity_saturation_heat
 
 ######################## Figure 3. boxplots summarizing differences in deviations by parity  ########################
 
@@ -481,22 +396,111 @@ fig3 <- data_prop_dist %>%
   geom_boxplot(fill = "#AC543E", outlier.alpha = 0.25, alpha = 0.75) +
   theme_minimal() +
   labs(
-    caption = "*Percent deviations = the magnitude larger/smaller individual's duration/saturation is from the parity-specific median\nDifference in percent deviations = duration deviation - saturation deviation",
+    #title = "Distribution of Diff in Relative Deviation by Parity",
+    caption = "*Relative deviations = the proportion larger/smaller an individual’s deviation/saturation is relative to the parity-specific median\nAbsolute difference in relative deviations = duration deviation - saturation deviation",
     x = "Parity",
-    y = "Difference in Percent Deviations*"
+    y = "Absolute Difference in Relative Deviation*"
   ) +
   theme(
     legend.position = "none",
     plot.caption = element_text(size = 5)) +
-  coord_cartesian(ylim = c(-0.5, 0.5)) +
+  scale_y_continuous(breaks = seq(-0.5, 2.5, by = 0.5)) +
+  coord_cartesian(ylim = c(-0.75, 2.5)) +
   theme_minimal(base_size = 14, base_family = "atkinson")
 
-######################## Figure S2. duration - means, medians, IQRs of full and mothers only samples  ########################
+######################## Figure 4. slope plot of duration by TFR and by education  ########################
+
+data <- data %>%
+  filter(!is.na(educ_cat)) %>% # removing NAs
+  mutate(
+    educ_cat = factor(
+      case_when(
+        educ_cat %in% c("Less than Primary", "Completed Primary") ~ "Primary or Less",
+        educ_cat == "Completed Secondary" ~ "Completed Secondary",
+        educ_cat == "Post Secondary" ~ "Post Secondary"),
+      levels = c("Primary or Less", "Completed Secondary", "Post Secondary"))) # re-factoring educ categories to combine lowest 2
+
+# we weight the 3 dots to the far left of the graph more in order to pull the smoothed line closer to them for aesthetic purposes
+plot_data2_weighted <- data %>%
+  group_by(Country, int_year, educ_cat) %>%
+  summarise(
+    mean_int2 = weighted.mean(int2, w = global_weight, na.rm = TRUE),
+    TFR_estimate = weighted.mean(TFR_estimate, w = global_weight, na.rm = TRUE),
+    n_group = n(),
+    .groups = 'drop'
+  ) %>%
+  filter(n_group >= 50)
+
+min_tfr <- floor(min(plot_data2_weighted$TFR_estimate, na.rm = TRUE))
+max_tfr <- ceiling(max(plot_data2_weighted$TFR_estimate, na.rm = TRUE))
+
+hk_replicated <- plot_data2_weighted %>%
+  filter(Country == "Hong Kong") %>%
+  uncount(6) # for all rows that have Country == Hong Kong, replicate those rows 6 times
+
+plot_data2_weighted2 <- plot_data2_weighted %>%
+  filter(Country != "Hong Kong") %>%
+  bind_rows(hk_replicated) # adding all the hong kong rows to dataset
+
+# plot
+fig4 <- ggplot(plot_data2_weighted2, aes(x = TFR_estimate, y = mean_int2, group = educ_cat, color = educ_cat)) +
+  geom_point(aes(alpha = (Country == "Hong Kong")), size = 2.5) +
+  scale_alpha_manual(values = c("TRUE" = 0.1, "FALSE" = 0.5), guide = "none") +
+  geom_smooth(method = "loess", se = FALSE, linewidth = 1.2) +
+  scale_color_manual(values = c("#B97C75", "#e59903", "#9bc5c6", "#5D7490")) +
+  labs(
+    #title = "Mean Mothering Duration by Education Level and TFR",
+    x = "Cohort Completed Fertility Rate",
+    y = "Mothering Duration (Years)",
+    color = "Educational Attainment"
+  ) +
+  theme_minimal(base_size = 14, base_family = "atkinson") +
+  theme(
+    legend.position = "top",
+    plot.title = element_text(face = "bold"),
+    axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1),
+    #panel.grid.major.x = element_blank(),
+    panel.grid.minor.y = element_blank()
+  ) +
+  scale_x_continuous(breaks = seq(from = min_tfr, to = max_tfr, by = 0.5))
+
+############################################################# supplemental #############################################################
+
+######################## Table S3. table of percent distances and differences  ########################
+
+data_prop_dist <- data %>%
+  filter(parity >=2 & parity <= 8) %>%
+  group_by(parity) %>%
+  mutate(prop_distance_dur = (int2 - median(int2, na.rm = TRUE)) / median(int2, na.rm = TRUE)) %>%
+  mutate(prop_distance_sat = (intensity_life2 - median(intensity_life2, na.rm = TRUE)) / median(intensity_life2, na.rm = TRUE)) %>%
+  mutate(prop_dist_ratio = prop_distance_dur - prop_distance_sat) %>%
+  ungroup()
+
+tables3 <- data_prop_dist %>%
+  filter(parity >= 2 & parity <= 8) %>%
+  group_by(parity) %>%
+  summarise(
+    parity_median_dur = median(int2, na.rm = TRUE),
+    parity_median_sat = median(intensity_life2, na.rm = TRUE),
+    prop_at_0 = mean(abs(prop_dist_ratio) <= 0.01, na.rm = TRUE),
+    prop_within_0_1 = mean(abs(prop_dist_ratio) <= 0.1, na.rm = TRUE),
+    prop_within_0_5 = mean(abs(prop_dist_ratio) <= 0.5, na.rm = TRUE),
+    min_dist_dur = min(prop_distance_dur, na.rm = TRUE),
+    max_dist_dur = max(prop_distance_dur, na.rm = TRUE),
+    min_dist_sat = min(prop_distance_sat, na.rm = TRUE),
+    max_dist_sat = max(prop_distance_sat, na.rm = TRUE)
+  )
+
+# unmute below to export table to excel
+
+#write.xlsx(prop_dist_summary, file = "R Output and Crosstabs/prop_dist_summary.xlsx", na.string = "")
+
+######################## Figure S1. duration - means, medians, IQRs of full and mothers only samples  ########################
 
 svy_data <- combined_data %>%
   as_survey_design(ids = 1, weights = global_weight)
 
-fig2s <- function(combined_data) {
+fig1s <- function(combined_data) {
 
   region_palette <- list(
     "East Asia"                   = c("#0072B2", "#B8E5FF"),
@@ -594,6 +598,65 @@ fig2s <- function(combined_data) {
       plot.subtitle = element_textbox_simple(margin = margin(t = 4, b = 16), size = 10)) +
     scale_y_continuous(limits = c(0, 30), breaks = seq(0, 30, by = 10))
 }
+
+######################## Figure S2. distribution of mean mothering saturation with IQR  ########################
+
+df_summary <- svy_data %>%
+  filter(!is.na(intensity_life2)) %>%
+  group_by(Region, Country) %>%
+  summarise(
+    mean_intensity_life2 = survey_mean(intensity_life2, na.rm = TRUE),
+    quant_intensity_life2 = survey_quantile(intensity_life2, quantiles = c(0.25, 0.75), na.rm = TRUE),
+    mean_tfr = survey_mean(TFR_estimate, na.rm = TRUE)
+  )
+
+data_raw <- data %>%
+  filter(!is.na(intensity_life2)) %>%
+  left_join(df_summary %>% select(Country, mean_tfr), by = "Country")
+
+bg_color <- "white"
+font_family <- "sans"
+
+fig2s <- ggplot() +
+  geom_errorbar(
+    data = df_summary,
+    aes(x = mean_tfr, ymin = quant_intensity_life2_q25, ymax = quant_intensity_life2_q75, group = Country, color = Region),
+    linewidth = 0.75,
+    width = 0.05,
+    alpha = 0.8
+  ) +
+  geom_point(
+    data = df_summary,
+    aes(x = mean_tfr, y = mean_intensity_life2, color = Region),
+    size = 2
+  ) +
+  coord_flip(clip = "off") +
+  labs(
+    #title = "Global Distribution of Mothering Saturation",
+    #subtitle = "Dot = Weighted Mean, Bar = 25th to 75th Percentile",
+    x = "Completed Cohort Fertility Rate",
+    y = "Mothering Saturation (% of Life)",
+    color = "Region"
+  ) +
+  scale_color_manual(
+    values = c("#009E73", "#0072B2", "#E69F00", "#D55E00", "#56B4E9", "#CC79A7")
+  ) +
+  theme_minimal(base_size = 14, base_family = "atkinson") +
+  theme(
+    plot.background = element_rect(color = NA, fill = bg_color),
+    panel.grid = element_blank(),
+    panel.grid.major.x = element_line(linewidth = 0.1, color = "grey75"),
+    plot.title = element_text(face = "bold"),
+    plot.title.position = "plot",
+    plot.subtitle = element_textbox_simple(margin = margin(t = 4, b = 16), size = 10),
+    axis.text.y = element_text(hjust = 0, margin = margin(r = -10), face = "bold"),
+    plot.margin = margin(10, 10, 10, 10),
+    legend.position = "inside",
+    legend.position.inside = c(0.85, 0.1),
+    legend.background = element_rect(fill = bg_color, color = NA)
+  ) +
+  scale_x_continuous(breaks = 1:8, limits = c(1, 8)) +
+  scale_y_continuous(limits = c(0, 0.4), breaks = seq(0, 1, by = 0.1), labels = percent)
 
 ######################## Figure S3. saturation - means, medians, IQRs of full and mothers only samples ########################
 
@@ -695,69 +758,14 @@ fig3s <- function(combined_data) {
     scale_y_continuous(limits = c(0, 0.4), breaks = seq(0, 4, by = 0.1))
 }
 
-######################## Figure 3. slope plot of duration by TFR and by education  ########################
-
-data <- data %>%
-  filter(!is.na(educ_cat)) %>% # removing NAs
-  mutate(
-    educ_cat = factor(
-      case_when(
-        educ_cat %in% c("Less than Primary", "Completed Primary") ~ "Primary or Less",
-        educ_cat == "Completed Secondary" ~ "Completed Secondary",
-        educ_cat == "Post Secondary" ~ "Post Secondary"),
-      levels = c("Primary or Less", "Completed Secondary", "Post Secondary"))) # re-factoring educ categories to combine lowest 2
-
-# we weight the 3 dots to the far left of the graph more in order to pull the smoothed line closer to them for aesthetic purposes
-plot_data2_weighted <- data %>%
-  group_by(Country, int_year, educ_cat) %>%
-  summarise(
-    mean_int2 = weighted.mean(int2, w = global_weight, na.rm = TRUE),
-    TFR_estimate = weighted.mean(TFR_estimate, w = global_weight, na.rm = TRUE),
-    n_group = n(),
-    .groups = 'drop'
-  ) %>%
-  filter(n_group >= 50)
-
-min_tfr <- floor(min(plot_data2_weighted$TFR_estimate, na.rm = TRUE))
-max_tfr <- ceiling(max(plot_data2_weighted$TFR_estimate, na.rm = TRUE))
-
-hk_replicated <- plot_data2_weighted %>%
-  filter(Country == "Hong Kong") %>%
-  uncount(6) # for all rows that have Country == Hong Kong, replicate those rows 6 times
-
-plot_data2_weighted2 <- plot_data2_weighted %>%
-  filter(Country != "Hong Kong") %>%
-  bind_rows(hk_replicated) # adding all the hong kong rows to dataset
-
-# plot
-fig3 <- ggplot(plot_data2_weighted2, aes(x = TFR_estimate, y = mean_int2, group = educ_cat, color = educ_cat)) +
-  geom_point(aes(alpha = (Country == "Hong Kong")), size = 2.5) +
-  scale_alpha_manual(values = c("TRUE" = 0.1, "FALSE" = 0.5), guide = "none") +
-  geom_smooth(method = "loess", se = FALSE, linewidth = 1.2) +
-  scale_color_manual(values = c("#B97C75", "#e59903", "#9bc5c6")) +
-  labs(
-    title = "Mean Mothering Duration by Education Level and TFR",
-    x = "Completed Cohort TFR",
-    y = "Mothering Duration (Years)",
-    color = "Highest Education Category"
-  ) +
-  theme_minimal(base_size = 14, base_family = "atkinson") +
-  theme(
-    legend.position = "top",
-    plot.title = element_text(face = "bold"),
-    axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1),
-    panel.grid.minor.y = element_blank()
-  ) +
-  scale_x_continuous(breaks = seq(from = min_tfr, to = max_tfr, by = 0.5))
-
 ######################## print results  ########################
 
 summary_table_weights
 fig1
-fig1s
-prop_dist_summary
 fig2
 fig3
+fig4
+tables3
+fig1s
 fig2s
 fig3s
-fig3
