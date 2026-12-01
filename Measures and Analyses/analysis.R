@@ -388,9 +388,62 @@ parity_saturation_heat <- ggplot(heatmap_full_grid_sat, aes(x = parity, y = satu
 
 fig2 <- parity_span_heat + parity_saturation_heat
 
-######################## Figure 3. boxplots summarizing differences in deviations by parity  ########################
+######################## Figure 3. heatmaps of saturation by duration  ########################
 
-fig3 <- data_prop_dist %>%
+data3 <- data %>% filter(parity >= 2 & int2 <=36)
+
+heatmap_counts <- data3 %>%
+  mutate(
+    int2_rounded = round(int2),
+    saturation_rounded = round(intensity_life2, 2)
+  ) %>%
+  filter(
+    int2_rounded >= 1 & int2_rounded <= 36,
+    saturation_rounded >= 0 & saturation_rounded <= 0.5
+  ) %>%
+  group_by(int2_rounded, saturation_rounded) %>%
+  summarise(count = n(), .groups = 'drop')
+
+heatmap_full_grid <- heatmap_counts %>%
+  tidyr::complete(
+    int2_rounded = seq(1, 36, by = 1), 
+    saturation_rounded = seq(0, 0.5, by = 0.01), 
+    fill = list(count = 0) 
+  ) %>%
+  group_by(int2_rounded) %>%
+  mutate(proportion = count / max(sum(count), 1)) %>%
+  ungroup()
+
+heatmap_full_grid2 <- heatmap_full_grid
+heatmap_full_grid2$proportion[heatmap_full_grid2$proportion==0] <- NA
+heatmap_full_grid2 <- heatmap_full_grid2[heatmap_full_grid2$int2_rounded>=2 & heatmap_full_grid2$int2_rounded<=36,]
+
+fig3 <- ggplot(heatmap_full_grid2, aes(x = int2_rounded, y = saturation_rounded, fill = proportion)) +
+  geom_tile() +
+  scale_fill_distiller(palette = "YlGnBu", direction = 1, trans = "sqrt", na.value = "white") +
+  scale_x_continuous(breaks = seq(2, 36, by = 2)) + 
+  scale_y_continuous(
+    breaks = seq(0, 0.5, by = 0.05),
+    labels = percent
+  ) +
+  theme_minimal(base_size = 14, base_family = "atkinson") +
+  theme(
+    plot.title = element_text(face = "bold", hjust = 0.5),
+    plot.subtitle = element_text(hjust = 0.5),
+    panel.grid.major = element_blank(), 
+    panel.grid.minor = element_blank()
+  ) +
+  labs(
+    #title = "Heatmap of Mothering Saturation by Duration",
+    #subtitle = "For Women with Parity 2+",
+    x = "Mothering Duration (Years)",
+    y = "Mothering Saturation (% of Life)",
+    fill = "Proportion"
+  )
+
+######################## Figure 4. boxplots summarizing differences in deviations by parity  ########################
+
+fig4 <- data_prop_dist %>%
   mutate(parity = factor(parity)) %>%
   ggplot(aes(x = parity, y = prop_dist_ratio, fill = parity)) +
   geom_boxplot(fill = "#AC543E", outlier.alpha = 0.25, alpha = 0.75) +
@@ -408,7 +461,7 @@ fig3 <- data_prop_dist %>%
   coord_cartesian(ylim = c(-0.75, 2.5)) +
   theme_minimal(base_size = 14, base_family = "atkinson")
 
-######################## Figure 4. slope plot of duration by TFR and by education  ########################
+######################## Figure 5. slope plot of duration by TFR and by education  ########################
 
 data <- data %>%
   filter(!is.na(educ_cat)) %>% # removing NAs
@@ -443,7 +496,7 @@ plot_data2_weighted2 <- plot_data2_weighted %>%
   bind_rows(hk_replicated) # adding all the hong kong rows to dataset
 
 # plot
-fig4 <- ggplot(plot_data2_weighted2, aes(x = TFR_estimate, y = mean_int2, group = educ_cat, color = educ_cat)) +
+fig5 <- ggplot(plot_data2_weighted2, aes(x = TFR_estimate, y = mean_int2, group = educ_cat, color = educ_cat)) +
   geom_point(aes(alpha = (Country == "Hong Kong")), size = 2.5) +
   scale_alpha_manual(values = c("TRUE" = 0.1, "FALSE" = 0.5), guide = "none") +
   geom_smooth(method = "loess", se = FALSE, linewidth = 1.2) +
@@ -765,6 +818,7 @@ fig1
 fig2
 fig3
 fig4
+fig5
 tables3
 fig1s
 fig2s
